@@ -7,7 +7,14 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub const DEFAULT_RATE: u64 = 5;
 pub const MAX_RATE: u64 = 50;
 const KEYS: [&str; 8] = [
-    "type", "program", "authorized", "allow", "deny", "rate_limit", "hours", "notes",
+    "type",
+    "program",
+    "authorized",
+    "allow",
+    "deny",
+    "rate_limit",
+    "hours",
+    "notes",
 ];
 
 pub type Result<T> = std::result::Result<T, String>;
@@ -68,7 +75,9 @@ pub fn parse_target(value: &str) -> Result<Target> {
         if scheme != "http" && scheme != "https" {
             return Err(bad("only http and https are supported"));
         }
-        let rest = rest.strip_prefix("//").ok_or_else(|| bad("cannot parse target"))?;
+        let rest = rest
+            .strip_prefix("//")
+            .ok_or_else(|| bad("cannot parse target"))?;
         (scheme, rest)
     } else {
         (String::new(), value)
@@ -219,7 +228,7 @@ fn split_lines(text: &str) -> impl Iterator<Item = &str> {
 fn strip_comment(line: &str) -> &str {
     let mut previous = None;
     for (index, c) in line.char_indices() {
-        if c == '#' && previous.map_or(true, is_space) {
+        if c == '#' && previous.is_none_or(is_space) {
             return &line[..index];
         }
         previous = Some(c);
