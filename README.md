@@ -43,6 +43,16 @@ cp engagements/scope.example.txt engagements/<target>/scope.txt   # then edit it
 ./bin/autonom                                                     # workspace screen
 ```
 
+Link it once with `ln -s "$PWD/bin/autonom" ~/.local/bin/autonom`, then:
+
+```text
+autonom                 open the workspace screen
+autonom list            show workspaces and their status
+autonom new <name>      create a workspace
+autonom open <name>     open it in OpenCode
+autonom edit <name>     edit its scope.txt
+```
+
 In the screen, `n` creates a workspace (the two `mkdir`/`cp` lines above are only
 needed if you do it by hand) and Enter opens it in OpenCode. A `bounty` workspace
 starts the `bughunter` agent (type `/recon <name>`); a `ctf` workspace starts the
