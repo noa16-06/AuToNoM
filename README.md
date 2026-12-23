@@ -34,6 +34,98 @@ Early build: agents, the scope-guarded recon MCP server and its container.
 Methodology skills are not written yet, and OpenCode itself still runs on the
 host (only the recon tools are containerized).
 
+## How it works
+
+```mermaid
+flowchart TD
+    you([You]) --> autonom["autonom<br>workspace screen and commands"]
+    autonom -->|one session per workspace| opencode["OpenCode (host)<br>TUI, agent loop, model"]
+    opencode --> agents["Agents<br>bughunter, recon, triage, reporter, ctf"]
+    agents -->|MCP over stdio| server["autonom mcp (container)<br>recon_* tools"]
+    server --> guard{"scope guard<br>reads scope.txt"}
+    guard -->|allowed| tools["subfinder, httpx, nuclei, ffuf"]
+    guard -->|refused| stop([nothing runs])
+    tools --> raw[("engagements/&lt;target&gt;/raw/")]
+```
+
+One Rust binary does two jobs: on the host it is the launcher (`autonom`), and
+inside the container it is the recon server (`autonom mcp`). `opencode.json`
+tells OpenCode to start that server through `bin/recon-server`.
+
+A bug-bounty run started with `/recon <name>` goes like this:
+
+1. `bughunter` confirms the scope.
+2. `recon` discovers subdomains and live hosts, scans them, and saves the output
+   to `raw/`.
+3. `triage` removes duplicates and false positives and writes a ranked
+   `findings/candidates.md`.
+4. You decide which findings are real.
+5. `reporter` writes one report per confirmed finding into `reports/`.
+
+## Folder structure
+
+```text
+AuToNoM/
+├── AGENTS.md                  rules every agent loads
+├── CLAUDE.md                  guidance for Claude Code when editing this repo
+├── CONTRIBUTING.md            branch, commit and pull request rules
+├── DESIGN.md                  system design
+├── LICENSE                    MIT
+├── Cargo.toml, Cargo.lock     the Rust crate (depends on crossterm, serde_json)
+├── opencode.json              registers the recon server, global permissions
+├── .env.example               template for API keys and model
+│
+├── .opencode/
+│   ├── agents/                bughunter, recon, triage, reporter, ctf
+│   └── commands/recon.md      the /recon <target> command
+│
+├── bin/
+│   ├── autonom                builds if needed, then runs the launcher
+│   └── recon-server           starts the recon server container
+│
+├── docker/Dockerfile          pinned recon tools plus the autonom binary
+│
+├── src/
+│   ├── main.rs                entry point
+│   ├── lib.rs                 module list
+│   ├── cli.rs                 subcommands: list, new, open, edit, mcp
+│   ├── tui.rs                 workspace screen and new-workspace form
+│   ├── logo.rs                the animated logo
+│   ├── workspaces.rs          lists, describes and creates engagement folders
+│   ├── opencode.rs            creates or resumes a workspace's OpenCode session
+│   ├── envfile.rs             reads the supported settings from .env
+│   ├── scope.rs               the scope guard
+│   ├── recon.rs               wraps subfinder, httpx, nuclei and ffuf
+│   ├── mcp.rs                 JSON-RPC server over stdio
+│   └── wordlist.txt           default ffuf wordlist, built into the binary
+│
+├── tests/
+│   ├── scope.rs               scope guard
+│   ├── server.rs              MCP server and recon tools
+│   └── launcher.rs            launcher and workspaces
+│
+├── docs/superpowers/specs/    design notes for individual features
+├── .github/workflows/         CI: format, clippy and tests
+│
+└── engagements/               your work; git-ignored except the template
+    ├── scope.example.txt      scope template
+    └── <target>/
+        ├── scope.txt          what may be tested
+        ├── .session           saved OpenCode session id and agent
+        ├── raw/               unmodified tool output
+        ├── findings/          triaged candidates and notes
+        └── reports/           final reports
+```
+
+## Requirements
+
+| Tool | Used for |
+|------|----------|
+| [Rust](https://rustup.rs) | building `autonom` |
+| [Docker](https://docs.docker.com/get-docker/) | running the recon tools |
+| [OpenCode](https://opencode.ai) | the agents, on your `PATH` as `opencode` |
+| A model | an API key for a hosted provider, or a local model |
+
 ## Setup
 
 ```sh
@@ -65,7 +157,101 @@ starts the `bughunter` agent (type `/recon <name>`); a `ctf` workspace starts th
 `--auto` or "always allow" for shell commands: your approval is the only check
 there.
 
-Tests: `cargo test`
+## Technical reference
+
+### scope.txt
+
+One `key: value` per line. A `#` at the start of a line or after a space begins a
+comment.
+
+| Key | Values | If left out |
+|-----|--------|-------------|
+| `type` | `bounty` or `ctf` | `bounty` |
+| `program` | program name or URL | informational only |
+| `authorized` | `yes` allows work; anything else does not | not authorized |
+| `allow` | host, `*.domain`, IP or CIDR range; repeatable | nothing is in scope |
+| `deny` | same forms; repeatable | nothing is denied |
+| `rate_limit` | such as `5 req/s` or `120 req/min` | 5 req/s |
+| `hours` | `any` or a UTC window such as `02:00-06:00 UTC` | `any` |
+| `notes` | free text; repeated lines are joined | empty |
+
+How matching works:
+
+- `deny` wins over `allow`.
+- `allow: *.example.com` covers subdomains but not `example.com` itself. List the
+  apex separately if it is in scope. `deny: *.example.com` covers both.
+- A CIDR range matches targets given as IP addresses, not hostnames.
+- Rates above 50 req/s are lowered to 50; rates below 1 req/s are rejected.
+
+The guard fails closed: an unknown key, a repeated setting, a URL path on an
+`allow` or `deny` line, or a value it cannot parse rejects the whole file. In
+targets it also refuses embedded credentials, schemes other than `http` and
+`https`, and numeric spellings of IPv4 addresses such as `127.1`.
+
+### Recon tools
+
+Agents see these as `recon_scope_check`, `recon_subdomains` and so on. Each call
+reads `scope.txt` again, so an edit applies to the next call.
+
+| Tool | Runs | What it does |
+|------|------|--------------|
+| `scope_check` | nothing | says whether a host or URL is allowed; sends no traffic |
+| `subdomains` | subfinder | passive enumeration; needs a wildcard `allow` line covering the domain |
+| `probe` | httpx | finds live hosts and their tech, up to 200 per call |
+| `scan` | nuclei | template scan of one host over HTTP |
+| `fuzz` | ffuf | tries common paths at the root of one host with GET |
+
+- `scan` and `fuzz` use the scheme, host and port of the URL and drop its path.
+- `scan` runs `low` to `critical` unless you pass `severity`. It excludes the
+  `dos`, `fuzz`, `intrusive`, `bruteforce`, `default-login`, `osint` and `oast`
+  template tags, and turns off redirects and out-of-band callbacks.
+- `probe`, `scan` and `fuzz` obey `hours` and the rate limit. A run stops after
+  30 minutes, or sooner if the testing window closes.
+- Output is saved to `raw/<tool>-<timestamp>.jsonl`. `probe`, `scan` and `fuzz`
+  return at most 100 results to the agent; the file keeps all of them.
+
+### Agents and permissions
+
+| Agent | Role | Recon tools | Shell |
+|-------|------|-------------|-------|
+| `bughunter` | plans and delegates (bounty) | `scope_check` only | asks |
+| `recon` | discovery | allowed; `scan` and `fuzz` ask | denied |
+| `triage` | ranks candidates | ask | denied |
+| `reporter` | writes reports | denied | denied |
+| `ctf` | solves CTF labs | allowed; `scan` and `fuzz` ask | asks |
+
+The permissions live in each file under `.opencode/agents/`. They use the
+OpenCode V2 format, where the **last** matching rule wins, so broad rules come
+first and exceptions after. `opencode.json` also denies reading `*.env` and asks
+before `recon_scan`, `recon_fuzz` or an edit to `scope.txt`.
+
+### Opening a workspace
+
+`autonom open <name>` refuses unless `scope.txt` is valid and authorized. It then
+resumes the session stored in `.session`, or creates one with the agent for the
+workspace type and tells it which folder to work in, without starting a model
+turn.
+
+`.env` accepts `OPENCODE_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
+`OPENAI_API_KEY` and `AUTONOM_MODEL` (as `provider/model`); other names are
+ignored. Variables already set in your shell take priority. When `.env` sets
+anything, OpenCode starts with `--standalone` so it can see those values.
+
+### Container
+
+`docker/Dockerfile` is a multi-stage build: subfinder, httpx, nuclei, ffuf and
+the nuclei templates at pinned versions, plus `autonom`, on Debian slim.
+`bin/recon-server` runs it as your user with all capabilities dropped and
+`no-new-privileges`, and mounts only `engagements/`. Rebuild the image after
+changing the Rust code or a tool version.
+
+## Development
+
+```sh
+cargo test
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+```
 
 ## What the scope guard does not cover
 
