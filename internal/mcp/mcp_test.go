@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -77,6 +78,15 @@ func TestRefusalsRunNothing(t *testing.T) {
 		{"probe", object{"hosts": []any{"evil.test"}}},
 		{"probe", object{"hosts": []any{}}},
 		{"subdomains", object{"domain": "evil.test"}},
+		{"crawl", object{"url": "https://admin.example.com"}},
+		{"crawl", object{"url": "https://evil.test/?u=a.example.com"}},
+		{"crawl", object{"url": "ftp://a.example.com"}},
+		{"ports", object{"host": "admin.example.com"}},
+		{"ports", object{"host": "evil.test"}},
+		{"ports", object{"host": "--script=vuln"}},
+		{"ports", object{"host": "a.example.com evil.test"}},
+		{"ports", object{"host": "10.0.0.1-50"}},
+		{"ports", object{"url": "a.example.com"}},
 		{"scan", object{"url": "a.example.com", "extra": 1}},
 		{"load", object{}},
 	} {
@@ -85,8 +95,10 @@ func TestRefusalsRunNothing(t *testing.T) {
 		}
 	}
 	f.scope("authorized: no\nallow: *.example.com\n")
-	if failed, _ := f.call("scan", object{"url": "a.example.com"}); !failed {
-		t.Error("unauthorized scan ran")
+	for name, key := range map[string]string{"scan": "url", "crawl": "url", "ports": "host"} {
+		if failed, _ := f.call(name, object{key: "a.example.com"}); !failed {
+			t.Errorf("unauthorized %s ran", name)
+		}
 	}
 	if len(f.calls) != 0 {
 		t.Errorf("tools ran: %v", f.calls)
@@ -118,6 +130,97 @@ func TestScanLimitsAndRawOutput(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(f.root, "demo", "raw", saved))
 	if err != nil || !bytes.Equal(data, f.output) {
 		t.Errorf("raw file: %q, %v", data, err)
+	}
+}
+
+func value(argv []string, flag string) string {
+	if i := slices.Index(argv, flag); i >= 0 {
+		return argv[i+1]
+	}
+	return ""
+}
+
+func TestCrawlStaysOnTheSite(t *testing.T) {
+	f := newFixture(t)
+	f.output = []byte(`{"request":{"endpoint":"https://a.example.com:8443/x"},"response":{"status_code":200}}
+{"request":{"endpoint":"https://a.example.com:8443/logout"},"error":"out of scope"}
+{"request":{"endpoint":"https://admin.example.com/"},"error":"out of scope"}
+{"request":{"endpoint":"https://evil.test/"},"error":"out of scope"}
+`)
+	result := f.result("crawl", object{"url": "https://a.example.com:8443/start"})
+	argv := f.calls[0]
+	if value(argv, "-u") != "https://a.example.com:8443" || value(argv, "-rl") != "5" || value(argv, "-c") != "5" {
+		t.Errorf("target or rate: %v", argv)
+	}
+	for _, flag := range []string{"-dr", "-ns"} {
+		if !slices.Contains(argv, flag) {
+			t.Errorf("%s missing", flag)
+		}
+	}
+	inside, skip := regexp.MustCompile(value(argv, "-cs")), regexp.MustCompile(value(argv, "-cos"))
+	if strings.Contains(value(argv, "-cs")+value(argv, "-cos"), ",") {
+		t.Error("katana splits patterns at commas")
+	}
+	for link, want := range map[string]bool{
+		"https://a.example.com:8443":                        true,
+		"https://a.example.com:8443/api/v1":                 true,
+		"https://a.example.com:8443?q=1":                    true,
+		"https://a.example.com:84430/":                      false,
+		"https://a.example.com:8443.evil.test/":             false,
+		"https://a.example.com:8443@evil.test/":             false,
+		"https://a.example.com/":                            false,
+		"http://a.example.com:8443/":                        false,
+		"https://aXexample.com:8443/":                       false,
+		"https://evil.test/https://a.example.com:8443/":     false,
+		"https://a.example.com:8443/logout":                 false,
+		"https://a.example.com:8443/Sign-Out?next=/":        false,
+		"https://a.example.com:8443/account?do=delete&id=1": false,
+	} {
+		if got := inside.MatchString(link) && !skip.MatchString(link); got != want {
+			t.Errorf("%s: visited %v", link, got)
+		}
+	}
+	if skip.MatchString("https://remove.example.com/about") {
+		t.Error("a host name counted as a side effect")
+	}
+	got, _ := json.Marshal([]any{result["total"], result["found_not_visited"], result["out_of_scope_discovered"]})
+	if string(got) != `[1,["https://a.example.com:8443/logout"],["admin.example.com","evil.test"]]` {
+		t.Errorf("result: %s", got)
+	}
+}
+
+func TestPorts(t *testing.T) {
+	f := newFixture(t)
+	f.output = []byte(`<?xml version="1.0"?><!DOCTYPE nmaprun><nmaprun><host><address addr="192.0.2.1"/><ports>
+<port protocol="tcp" portid="443"><state state="open"/><service name="https"/></port>
+<port protocol="tcp" portid="25"><state state="filtered"/></port></ports></host></nmaprun>`)
+	result := f.result("ports", object{"host": "https://a.example.com:8443/x"})
+	argv := f.calls[0]
+	if argv[len(argv)-1] != "a.example.com" || value(argv, "--max-rate") != "5" || !slices.Contains(argv, "-sT") {
+		t.Errorf("command: %v", argv)
+	}
+	got, _ := json.Marshal(result["results"])
+	if string(got) != `[{"ip":"192.0.2.1","port":443,"protocol":"tcp","usual_service":"https"}]` {
+		t.Errorf("results: %s", got)
+	}
+	// nmap exits with 0 on a name it cannot resolve: that is not "no open ports".
+	for _, output := range []string{`<nmaprun></nmaprun>`, `<nmaprun><host>`, ``} {
+		f.output = []byte(output)
+		if failed, text := f.call("ports", object{"host": "a.example.com"}); !failed {
+			t.Errorf("%q gave a result: %s", output, text)
+		}
+	}
+}
+
+func TestDiscoveryKeepsTheTestingWindow(t *testing.T) {
+	f := newFixture(t)
+	now := time.Now().UTC()
+	f.scope("authorized: yes\nallow: *.example.com\nhours: " + now.Add(2*time.Hour).Format("15:04") + "-" +
+		now.Add(3*time.Hour).Format("15:04") + " UTC\n")
+	for name, key := range map[string]string{"crawl": "url", "ports": "host"} {
+		if failed, _ := f.call(name, object{key: "a.example.com"}); !failed {
+			t.Errorf("%s ran outside the testing window", name)
+		}
 	}
 }
 

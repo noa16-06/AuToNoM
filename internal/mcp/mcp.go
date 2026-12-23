@@ -13,7 +13,7 @@ import (
 
 const (
 	protocol = "2025-06-18"
-	version  = "0.3.0"
+	version  = "0.4.0"
 )
 
 type object = map[string]any
@@ -43,6 +43,10 @@ func tools() []object {
 			object{"type": "array", "items": str}),
 		tool("scan", "Rate-limited, non-intrusive template scan of one URL (nuclei).", "url", str),
 		tool("fuzz", "Rate-limited GET discovery of common paths on one host (ffuf).", "url", str),
+		tool("crawl", "Rate-limited crawl of one site: follows links, robots.txt and paths found in "+
+			"its JavaScript (katana). GET only, submits no forms.", "url", str),
+		tool("ports", "Rate-limited TCP connect scan of the 1000 most common ports of one host (nmap).",
+			"host", str),
 	}
 }
 

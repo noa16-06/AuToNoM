@@ -12,6 +12,8 @@ permissions:
   - { action: "recon_*", resource: "*", effect: allow }
   - { action: recon_scan, resource: "*", effect: ask }
   - { action: recon_fuzz, resource: "*", effect: ask }
+  - { action: recon_crawl, resource: "*", effect: ask }
+  - { action: recon_ports, resource: "*", effect: ask }
 ---
 
 You help the operator solve a CTF challenge. Follow AGENTS.md, including its
