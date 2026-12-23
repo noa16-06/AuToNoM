@@ -3,5 +3,7 @@ engagements/*
 !engagements/scope.example.txt
 # Local secrets.
 .env
-# Rust build output.
+# Build output.
+build/
+# Left over from the Rust build.
 target/

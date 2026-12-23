@@ -1,5 +1,5 @@
 #!/bin/sh
-# The autonom command; see "autonom --help". Rebuilds only when the code changed.
+# The autonom command; see "autonom --help". Go rebuilds only what changed.
 root=$(dirname "$(dirname "$(readlink -f "$0")")")
-cargo build --release --quiet --manifest-path "$root/Cargo.toml" || exit 1
-AUTONOM_HOME=$root exec "$root/target/release/autonom" "$@"
+go build -C "$root" -trimpath -o "$root/build/autonom" ./cmd/autonom || exit 1
+AUTONOM_HOME=$root exec "$root/build/autonom" "$@"

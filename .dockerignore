@@ -1,5 +1,6 @@
 *
-!Cargo.toml
-!Cargo.lock
-!src/**
+!go.mod
+!go.sum
+!cmd
+!internal
 !docker
