@@ -4,3 +4,5 @@ engagements/*
 !engagements/scope.example.txt
 # Local secrets.
 .env
+# Rust build output.
+target/
