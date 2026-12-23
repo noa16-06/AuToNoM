@@ -17,6 +17,17 @@ class Workspace:
         return self.status == "authorized"
 
 
+FIELDS = (
+    ("name", "Name (letters, digits, . _ -)"),
+    ("kind", "Type: bounty or ctf"),
+    ("allow", "Allowed hosts, IPs or CIDRs, comma separated (e.g. *.example.com)"),
+    ("deny", "Off-limits hosts, comma separated (empty for none)"),
+    ("rate", "Max requests per second (empty for 5)"),
+    ("notes", "Program rules or notes (empty for none)"),
+    ("authorized", "Are you authorized to test these targets? Type yes to confirm"),
+)
+
+
 def describe(root, name):
     if not (root / name / "scope.txt").exists():
         return Workspace(name, "?", "scope missing")
@@ -65,3 +76,9 @@ def create(root, name, kind, allow="", deny="", rate="5", authorized=False, note
     for folder in ("raw", "findings", "reports"):
         (path / folder).mkdir(parents=True)
     (path / "scope.txt").write_text(text, encoding="utf-8")
+
+
+def create_from_answers(root, answers):
+    """Create from typed answers. Only a literal 'yes' marks it authorized."""
+    create(root, **{**answers, "kind": answers["kind"].lower(),
+                    "authorized": answers["authorized"].strip().lower() == "yes"})

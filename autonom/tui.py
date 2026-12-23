@@ -111,17 +111,6 @@ def _ask(screen, line, question):
         _put(screen, line + 1, 4, text[-(width - 6):])
 
 
-FIELDS = (
-    ("name", "Name (letters, digits, . _ -)"),
-    ("kind", "Type: bounty or ctf"),
-    ("allow", "Allowed hosts, IPs or CIDRs, comma separated (e.g. *.example.com)"),
-    ("deny", "Off-limits hosts, comma separated (empty for none)"),
-    ("rate", "Max requests per second (empty for 5)"),
-    ("notes", "Program rules or notes (empty for none)"),
-    ("authorized", "Are you authorized to test these targets? Type yes to confirm"),
-)
-
-
 def _new_screen(screen):
     """Return a message for the list screen."""
     _colors()
@@ -129,7 +118,7 @@ def _new_screen(screen):
     screen.erase()
     _put(screen, 0, 2, "NEW WORKSPACE   (Esc cancels)", _red(4) | curses.A_BOLD)
     line = 2
-    for key, question in FIELDS:
+    for key, question in workspaces.FIELDS:
         if line + 2 > screen.getmaxyx()[0]:
             screen.erase()
             line = 0
@@ -138,16 +127,14 @@ def _new_screen(screen):
             return "cancelled"
         answers[key] = value
         line += 3
-    answers["kind"] = answers["kind"].lower()
-    answers["authorized"] = answers["authorized"].lower() == "yes"
     try:
-        workspaces.create(ROOT, **answers)
+        workspaces.create_from_answers(ROOT, answers)
     except (ScopeError, OSError) as exc:
         return f"not created: {exc}"
     return f"created {answers['name']}"
 
 
-def _edit(item):
+def edit_workspace(item):
     path = ROOT / item.name / "scope.txt"
     if not path.exists():
         path.write_text((ROOT / "scope.example.txt").read_text())
@@ -159,11 +146,11 @@ def _edit(item):
     return f"{item.name}: {workspaces.describe(ROOT, item.name).status}"
 
 
-def _open(item):
+def open_workspace(item):
     # Re-read: the list on screen may be a few seconds old.
     item = workspaces.describe(ROOT, item.name)
     if not item.ready:
-        return f"{item.name}: {item.status}. Press e to fix scope.txt."
+        return f"{item.name}: {item.status}. Edit its scope.txt first."
     print(f"Opening {item.name} in OpenCode...")
     try:
         session = session_for(PROJECT, ROOT / item.name, item)
@@ -185,8 +172,8 @@ def main():
             if action == "new":
                 message = curses.wrapper(_new_screen)
             elif action == "edit":
-                message = _edit(item)
+                message = edit_workspace(item)
             else:
-                message = _open(item)
+                message = open_workspace(item)
     except KeyboardInterrupt:
         pass
