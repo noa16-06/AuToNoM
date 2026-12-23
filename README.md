@@ -43,7 +43,7 @@ flowchart TD
     opencode --> agents["Agents<br>bughunter, recon, triage, reporter, ctf"]
     agents -->|MCP over stdio| server["autonom mcp (container)<br>recon_* tools"]
     server --> guard{"scope guard<br>reads scope.txt"}
-    guard -->|allowed| tools["subfinder, httpx, nuclei, ffuf"]
+    guard -->|allowed| tools["subfinder, httpx, katana, nmap,<br>nuclei, ffuf"]
     guard -->|refused| stop([nothing runs])
     tools --> raw[("engagements/&lt;target&gt;/raw/")]
 ```
@@ -94,7 +94,7 @@ AuToNoM/
 │   ├── opencode/              creates or resumes a workspace's session
 │   ├── envfile/               reads the supported settings from .env
 │   ├── scope/                 the scope guard
-│   ├── recon/                 wraps subfinder, httpx, nuclei and ffuf;
+│   ├── recon/                 wraps the recon tools;
 │   │                          wordlist.txt is built into the binary
 │   └── mcp/                   JSON-RPC server over stdio
 │
@@ -193,30 +193,38 @@ reads `scope.txt` again, so an edit applies to the next call.
 | `probe` | httpx | finds live hosts and their tech, up to 200 per call |
 | `scan` | nuclei | template scan of one host over HTTP |
 | `fuzz` | ffuf | tries common paths at the root of one host with GET |
+| `crawl` | katana | follows links, `robots.txt` and paths named in JavaScript on one site |
+| `ports` | nmap | TCP connect scan of the 1000 most common ports of one host |
 
-- `scan` and `fuzz` use the scheme, host and port of the URL and drop its path.
+- `scan`, `fuzz` and `crawl` use the scheme, host and port of the URL and drop its path.
 - `scan` runs `low` to `critical` unless you pass `severity`. It excludes the
   `dos`, `fuzz`, `intrusive`, `bruteforce`, `default-login`, `osint` and `oast`
   template tags, and turns off redirects and out-of-band callbacks.
-- `probe`, `scan` and `fuzz` obey `hours` and the rate limit. A run stops after
-  30 minutes, or sooner if the testing window closes.
-- Output is saved to `raw/<tool>-<timestamp>.jsonl`. `probe`, `scan` and `fuzz`
-  return at most 100 results to the agent; the file keeps all of them.
+- `crawl` stays on that exact scheme, host and port. It sends GET requests only,
+  submits no forms, and skips links that look like logout or delete. Links it did
+  not follow are listed in the result. It visits about 500 pages at most.
+- `ports` refuses to report "no open ports" when nmap could not resolve the host.
+  `usual_service` is what normally runs on that port, not a detection.
+- Every tool except `scope_check` and `subdomains` obeys `hours` and the rate
+  limit. A run stops after 30 minutes, or sooner if the testing window closes.
+- Output is saved to `raw/<tool>-<timestamp>.jsonl` (`.xml` for nmap). The agent
+  gets at most 100 results per call; the file keeps all of them.
 
 ### Agents and permissions
 
 | Agent | Role | Recon tools | Shell |
 |-------|------|-------------|-------|
 | `bughunter` | plans and delegates (bounty) | `scope_check` only | asks |
-| `recon` | discovery | allowed; `scan` and `fuzz` ask | denied |
+| `recon` | discovery | allowed; `scan`, `fuzz`, `crawl` and `ports` ask | denied |
 | `triage` | ranks candidates | ask | denied |
 | `reporter` | writes reports | denied | denied |
-| `ctf` | solves CTF labs | allowed; `scan` and `fuzz` ask | asks |
+| `ctf` | solves CTF labs | allowed; `scan`, `fuzz`, `crawl` and `ports` ask | asks |
 
 The permissions live in each file under `.opencode/agents/`. They use the
 OpenCode V2 format, where the **last** matching rule wins, so broad rules come
 first and exceptions after. `opencode.json` also denies reading `*.env` and asks
-before `recon_scan`, `recon_fuzz` or an edit to `scope.txt`.
+before `recon_scan`, `recon_fuzz`, `recon_crawl`, `recon_ports` or an edit to
+`scope.txt`.
 
 ### Opening a workspace
 
@@ -232,8 +240,9 @@ anything, OpenCode starts with `--standalone` so it can see those values.
 
 ### Container
 
-`docker/Dockerfile` is a multi-stage build: subfinder, httpx, nuclei, ffuf and
-the nuclei templates at pinned versions, plus `autonom`, on Debian slim.
+`docker/Dockerfile` is a multi-stage build: subfinder, httpx, katana,
+nuclei, ffuf and the nuclei templates at pinned versions, plus `autonom` and
+Debian's nmap, on Debian slim.
 `bin/recon-server` runs it as your user with all capabilities dropped and
 `no-new-privileges`, and mounts only `engagements/`. Rebuild the image after
 changing the Go code or a tool version.
@@ -249,9 +258,11 @@ go vet ./...
 ## What the scope guard does not cover
 
 - `notes:` in `scope.txt` is free text. It is shown to the agent, not enforced,
-  including path restrictions; `recon_scan` and `recon_fuzz` ask you first.
+  including path restrictions and bans on port scanning; `recon_scan`,
+  `recon_fuzz`, `recon_crawl` and `recon_ports` ask you first.
 - Scope is checked by name. An in-scope hostname is not re-checked against the
-  IP address it resolves to.
+  IP address it resolves to. This matters most for `recon_ports`: the address may
+  belong to a CDN or hosting provider, so check before you approve.
 - It guards the `recon_*` tools only, not shell or web fetch, which the agent
   permissions restrict separately.
 

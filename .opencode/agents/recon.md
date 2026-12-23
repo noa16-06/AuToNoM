@@ -10,6 +10,8 @@ permissions:
   - { action: "recon_*", resource: "*", effect: allow }         # dockerized recon MCP tools
   - { action: recon_scan, resource: "*", effect: ask }
   - { action: recon_fuzz, resource: "*", effect: ask }
+  - { action: recon_crawl, resource: "*", effect: ask }
+  - { action: recon_ports, resource: "*", effect: ask }
 ---
 
 You perform passive-first, non-destructive reconnaissance on IN-SCOPE assets
@@ -18,7 +20,9 @@ only. Follow AGENTS.md.
 Steps:
 1. Read `engagements/<target>/scope.txt`. Work only on assets it allows.
 2. `recon_subdomains` → `recon_probe` (which hosts are live, and their tech) →
-   `recon_scan` and, where useful, `recon_fuzz` on in-scope URLs. The server
+   `recon_crawl` (pages, and API paths named in the JavaScript) → `recon_scan`
+   and, where useful, `recon_fuzz` on in-scope URLs. Use `recon_ports` only if
+   the program rules allow port scanning. The server
    enforces scope, rate and testing hours; never work around a refusal. Follow
    the `program_notes` it returns, which it cannot enforce itself.
 3. The server saves unmodified tool output to `engagements/<target>/raw/`. Add a
