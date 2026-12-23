@@ -15,7 +15,12 @@ rate_limit: 300 req/min
 #[test]
 fn matching() {
     let scope = Scope::parse(TEXT).unwrap();
-    for host in ["a.example.com", "x.y.example.com", "api.other.test", "10.0.0.1"] {
+    for host in [
+        "a.example.com",
+        "x.y.example.com",
+        "api.other.test",
+        "10.0.0.1",
+    ] {
         assert!(scope.check_host(host).0, "{host}");
     }
     for host in [
@@ -84,7 +89,10 @@ fn targets() {
 #[test]
 fn engagement_names() {
     for bad in ["..", "../x", "a/b", ""] {
-        assert!(engagement_dir(Path::new("engagements"), bad).is_err(), "{bad}");
+        assert!(
+            engagement_dir(Path::new("engagements"), bad).is_err(),
+            "{bad}"
+        );
     }
 }
 
