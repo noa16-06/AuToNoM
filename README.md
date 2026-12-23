@@ -43,7 +43,8 @@ cp engagements/scope.example.txt engagements/<target>/scope.txt   # then edit it
 ./bin/autonom                                                     # workspace screen
 ```
 
-Link it once with `ln -s "$PWD/bin/autonom" ~/.local/bin/autonom`, then:
+You need a Rust toolchain ([rustup](https://rustup.rs)); `bin/autonom` builds on
+first use. Link it once with `ln -s "$PWD/bin/autonom" ~/.local/bin/autonom`, then:
 
 ```text
 autonom                 open the workspace screen
@@ -64,7 +65,7 @@ starts the `bughunter` agent (type `/recon <name>`); a `ctf` workspace starts th
 `--auto` or "always allow" for shell commands: your approval is the only check
 there.
 
-Tests: `python3 -m unittest discover -s tests -t .`
+Tests: `cargo test`
 
 ## What the scope guard does not cover
 

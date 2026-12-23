@@ -1,3 +1,5 @@
 #!/bin/sh
-# The autonom command; see "autonom --help".
-cd "$(dirname "$(readlink -f "$0")")/.." && exec python3 -m autonom "$@"
+# The autonom command; see "autonom --help". Rebuilds only when the code changed.
+root=$(dirname "$(dirname "$(readlink -f "$0")")")
+cargo build --release --quiet --manifest-path "$root/Cargo.toml" || exit 1
+AUTONOM_HOME=$root exec "$root/target/release/autonom" "$@"
