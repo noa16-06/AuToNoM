@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
+Follow [`CONTRIBUTING.md`](./CONTRIBUTING.md) for all changes: a branch per change, frequent commits and pushes, pull requests into `main`.
+
 An OpenCode pack for bug-bounty recon. `DESIGN.md` is the design; `AGENTS.md` holds the rules the pack's agents follow.
 
 - Tests: `python3 -m unittest discover -s tests -t .`
