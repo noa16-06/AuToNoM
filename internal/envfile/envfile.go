@@ -1,4 +1,4 @@
-// Package envfile reads the settings AuToNoM understands from .env. Other names
+// Package envfile reads the settings autonome understands from .env. Other names
 // are ignored.
 package envfile
 
@@ -15,7 +15,7 @@ var keys = []string{
 	"OPENROUTER_API_KEY",
 	"ANTHROPIC_API_KEY",
 	"OPENAI_API_KEY",
-	"AUTONOM_MODEL",
+	"AUTONOME_MODEL",
 }
 
 // Load returns the known settings in the file; a missing file has none.
@@ -50,7 +50,7 @@ func ModelRef(name string) (provider, model string, err error) {
 	provider, model, _ = strings.Cut(name, "/")
 	if provider == "" || model == "" {
 		// Never repeat the value: a key pasted on the wrong line would be shown.
-		return "", "", errors.New("AUTONOM_MODEL must be provider/model; keys go on the *_API_KEY lines")
+		return "", "", errors.New("AUTONOME_MODEL must be provider/model; keys go on the *_API_KEY lines")
 	}
 	return provider, model, nil
 }

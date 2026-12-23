@@ -1,4 +1,4 @@
-# Workspace TUI (`autonom`) — design, approved 2026-12-23
+# Workspace TUI (`autonome`) — design, approved 2026-12-23
 
 _Later the same day the whole codebase was ported from Python to Rust; the
 approach notes below describe the first version._

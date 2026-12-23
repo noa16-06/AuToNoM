@@ -1,17 +1,17 @@
-# AuToNoM — System Design (v1)
+# autonome — System Design (v1)
 
 Status: **draft for review** · 2026-12-23 · owner: noa
 
-> AuToNoM is the project name you chose. In this document it refers to a
+> autonome is the project name you chose. In this document it refers to a
 > bug-bounty assistant that runs as a *pack on top of OpenCode*.
 
 ## 1. What this is & why
 
-AuToNoM takes the repetitive parts of bug-bounty recon off the operator and
+autonome takes the repetitive parts of bug-bounty recon off the operator and
 turns confirmed findings into clean reports. It is **not** a new agent built
 from scratch — it is a pack that runs on [OpenCode](https://opencode.ai), which
 already provides the terminal UI, the agent loop, model selection, and a
-permission system. AuToNoM adds only the bug-bounty-specific layer: scoped
+permission system. autonome adds only the bug-bounty-specific layer: scoped
 subagents, recon tooling, and report generation.
 
 **Why build on OpenCode instead of from scratch:** rebuilding a terminal agent
@@ -33,7 +33,7 @@ commands, and skills.
 
 ## 3. Non-goals (v1)
 
-_Added 2026-12-23:_ a workspace launcher (`autonom`) and a CTF mode were approved
+_Added 2026-12-23:_ a workspace launcher (`autonome`) and a CTF mode were approved
 after this draft; see `docs/superpowers/specs/2026-12-23-workspace-tui-design.md`.
 CTF mode is the one exception to the exploitation anti-goal below.
 
@@ -65,7 +65,7 @@ CTF mode is the one exception to the exploitation anti-goal below.
 ## 6. Approaches considered
 
 **A. Config-pack on OpenCode — CHOSEN for v1.**
-AuToNoM is agents + commands + skills + an MCP tool server. Workflows are a
+autonome is agents + commands + skills + an MCP tool server. Workflows are a
 `/recon` command that drives the recon→triage subagents. It is the smallest
 thing that works; everything is declarative and easy to read and change; there
 is no custom runtime to maintain. _Trade-off:_ no persistent cross-step state or

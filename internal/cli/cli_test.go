@@ -8,14 +8,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/noa16-06/AuToNoM/internal/envfile"
-	"github.com/noa16-06/AuToNoM/internal/opencode"
-	"github.com/noa16-06/AuToNoM/internal/workspaces"
+	"github.com/noa16-06/autonome/internal/envfile"
+	"github.com/noa16-06/autonome/internal/opencode"
+	"github.com/noa16-06/autonome/internal/workspaces"
 )
 
-// The test binary doubles as the autonom command.
+// The test binary doubles as the autonome command.
 func TestMain(m *testing.M) {
-	if os.Getenv("AUTONOM_TEST_CLI") == "1" {
+	if os.Getenv("AUTONOME_TEST_CLI") == "1" {
 		os.Exit(Run(os.Args[1:]))
 	}
 	os.Exit(m.Run())
@@ -33,7 +33,7 @@ func run(t *testing.T, dir, input string, args ...string) (int, string) {
 	t.Helper()
 	command := exec.Command(os.Args[0], args...)
 	// No OpenCode on PATH: a refusal must happen before it is needed.
-	command.Env = []string{"AUTONOM_TEST_CLI=1", "AUTONOM_HOME=" + dir, "PATH=/nonexistent"}
+	command.Env = []string{"AUTONOME_TEST_CLI=1", "AUTONOME_HOME=" + dir, "PATH=/nonexistent"}
 	command.Stdin = strings.NewReader(input)
 	out, _ := command.CombinedOutput()
 	return command.ProcessState.ExitCode(), string(out)
@@ -118,7 +118,7 @@ func TestEnvFileSettings(t *testing.T) {
 	dir := home(t)
 	path := filepath.Join(dir, ".env")
 	text := "# note\nexport OPENROUTER_API_KEY=\"sk-or-test\"\r\n" +
-		"AUTONOM_MODEL=openrouter/vendor/model\nOPENAI_API_KEY=\nPATH=/tmp/evil\n"
+		"AUTONOME_MODEL=openrouter/vendor/model\nOPENAI_API_KEY=\nPATH=/tmp/evil\n"
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}

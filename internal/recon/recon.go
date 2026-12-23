@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noa16-06/AuToNoM/internal/scope"
+	"github.com/noa16-06/autonome/internal/scope"
 )
 
 const (
@@ -83,14 +83,14 @@ func New(root string, run Runner) *Recon {
 	return &Recon{
 		root:      root,
 		run:       run,
-		templates: lookup("AUTONOM_NUCLEI_TEMPLATES"),
-		wordlist:  lookup("AUTONOM_WORDLIST"),
+		templates: lookup("AUTONOME_NUCLEI_TEMPLATES"),
+		wordlist:  lookup("AUTONOME_WORDLIST"),
 	}
 }
 
 // FromEnv is the Recon the server uses.
 func FromEnv() *Recon {
-	root, ok := os.LookupEnv("AUTONOM_ENGAGEMENTS")
+	root, ok := os.LookupEnv("AUTONOME_ENGAGEMENTS")
 	if !ok {
 		root = "engagements"
 	}
@@ -311,7 +311,7 @@ func (r *Recon) Probe(target string, hosts []string) (map[string]any, error) {
 	if len(accepted) == 0 {
 		return nil, fmt.Errorf("no host is in scope: %s", strings.Join(refused, "; "))
 	}
-	temp, err := os.MkdirTemp("", "autonom-")
+	temp, err := os.MkdirTemp("", "autonome-")
 	if err != nil {
 		return nil, fmt.Errorf("cannot create a temporary folder: %w", err)
 	}
@@ -395,7 +395,7 @@ func (r *Recon) Fuzz(target, url string) (map[string]any, error) {
 	if scheme == "" {
 		scheme = "https"
 	}
-	temp, err := os.MkdirTemp("", "autonom-")
+	temp, err := os.MkdirTemp("", "autonome-")
 	if err != nil {
 		return nil, fmt.Errorf("cannot create a temporary folder: %w", err)
 	}

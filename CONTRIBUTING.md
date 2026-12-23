@@ -1,4 +1,4 @@
-# Contributing to AuToNoM
+# Contributing to autonome
 
 Contributions are welcome. These rules apply to people and coding assistants.
 

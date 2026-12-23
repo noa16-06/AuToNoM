@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noa16-06/AuToNoM/internal/scope"
+	"github.com/noa16-06/autonome/internal/scope"
 )
 
 const (

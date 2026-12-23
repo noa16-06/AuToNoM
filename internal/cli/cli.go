@@ -1,4 +1,4 @@
-// Package cli is the autonom command. Without a subcommand it opens the
+// Package cli is the autonome command. Without a subcommand it opens the
 // workspace screen.
 package cli
 
@@ -9,14 +9,14 @@ import (
 	"os"
 	"strings"
 
-	"github.com/noa16-06/AuToNoM/internal/mcp"
-	"github.com/noa16-06/AuToNoM/internal/recon"
-	"github.com/noa16-06/AuToNoM/internal/scope"
-	"github.com/noa16-06/AuToNoM/internal/tui"
-	"github.com/noa16-06/AuToNoM/internal/workspaces"
+	"github.com/noa16-06/autonome/internal/mcp"
+	"github.com/noa16-06/autonome/internal/recon"
+	"github.com/noa16-06/autonome/internal/scope"
+	"github.com/noa16-06/autonome/internal/tui"
+	"github.com/noa16-06/autonome/internal/workspaces"
 )
 
-const usage = `Usage: autonom [command]
+const usage = `Usage: autonome [command]
 
 Bug bounty and CTF workspaces on OpenCode. Without a command, opens the
 workspace screen.
@@ -35,7 +35,7 @@ func existing(name string) (workspaces.Workspace, error) {
 		return workspaces.Workspace{}, err
 	}
 	if info, err := os.Stat(dir); err != nil || !info.IsDir() {
-		return workspaces.Workspace{}, fmt.Errorf("no workspace named %q; see 'autonom list'", name)
+		return workspaces.Workspace{}, fmt.Errorf("no workspace named %q; see 'autonome list'", name)
 	}
 	return workspaces.Describe(root, name), nil
 }
@@ -71,7 +71,7 @@ func list() {
 		fmt.Printf("%-28s %-8s %s\n", item.Name, item.KindName(), item.Status)
 	}
 	if len(items) == 0 {
-		fmt.Println("no workspaces yet: autonom new <name>")
+		fmt.Println("no workspaces yet: autonome new <name>")
 	}
 }
 
@@ -114,7 +114,7 @@ func dispatch(args []string) (int, error) {
 func Run(args []string) int {
 	code, err := dispatch(args)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "autonom:", err)
+		fmt.Fprintln(os.Stderr, "autonome:", err)
 		return 1
 	}
 	return code
