@@ -1,5 +1,16 @@
 # AuToNoM
 
+```text
+     .        ·           .              ·          .
+  ·      ███   ██   ██ ███████  █████  ██   ██  █████  ██   ██
+        ██ ██  ██   ██   ███   ██   ██ ███  ██ ██   ██ ███ ███
+   .   ███████ ██   ██   ███   ██   ██ ██ █ ██ ██   ██ ██ █ ██   ·
+       ██   ██ ██   ██   ███   ██   ██ ██  ███ ██   ██ ██   ██
+  ·    ██   ██  █████    ███    █████  ██   ██  █████  ██   ██     .
+     ░▒▓████████████████████████████████████████████████████▓▒░
+        .        [ scope first · recon · triage · report ]     ·
+```
+
 An autonomous **bug-bounty recon & reporting assistant** that runs as a pack on
 top of [OpenCode](https://opencode.ai). It takes the repetitive parts of recon
 off your plate and turns confirmed findings into clean reports — while staying
