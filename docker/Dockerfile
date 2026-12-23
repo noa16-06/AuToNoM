@@ -7,18 +7,20 @@ RUN git clone --depth 1 --branch v10.5.4 \
       https://github.com/projectdiscovery/nuclei-templates /opt/nuclei-templates \
  && rm -rf /opt/nuclei-templates/.git
 
-FROM rust:1.100-bookworm AS build
+FROM golang:1.26-bookworm AS build
 WORKDIR /app
-COPY Cargo.toml Cargo.lock ./
-COPY src src
-RUN cargo build --release --locked
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd cmd
+COPY internal internal
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /autonom ./cmd/autonom
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=tools /go/bin/ /usr/local/bin/
 COPY --from=tools /opt/nuclei-templates /opt/nuclei-templates
-COPY --from=build /app/target/release/autonom /usr/local/bin/autonom
+COPY --from=build /autonom /usr/local/bin/autonom
 ENV HOME=/tmp \
     AUTONOM_ENGAGEMENTS=/work/engagements \
     AUTONOM_NUCLEI_TEMPLATES=/opt/nuclei-templates

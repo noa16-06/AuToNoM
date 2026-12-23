@@ -48,7 +48,7 @@ flowchart TD
     tools --> raw[("engagements/&lt;target&gt;/raw/")]
 ```
 
-One Rust binary does two jobs: on the host it is the launcher (`autonom`), and
+One Go binary does two jobs: on the host it is the launcher (`autonom`), and
 inside the container it is the recon server (`autonom mcp`). `opencode.json`
 tells OpenCode to start that server through `bin/recon-server`.
 
@@ -71,7 +71,7 @@ AuToNoM/
 ├── CONTRIBUTING.md            branch, commit and pull request rules
 ├── DESIGN.md                  system design
 ├── LICENSE                    MIT
-├── Cargo.toml, Cargo.lock     the Rust crate (depends on crossterm, serde_json)
+├── go.mod, go.sum             the Go module (depends on tcell)
 ├── opencode.json              registers the recon server, global permissions
 ├── .env.example               template for API keys and model
 │
@@ -85,27 +85,21 @@ AuToNoM/
 │
 ├── docker/Dockerfile          pinned recon tools plus the autonom binary
 │
-├── src/
-│   ├── main.rs                entry point
-│   ├── lib.rs                 module list
-│   ├── cli.rs                 subcommands: list, new, open, edit, mcp
-│   ├── tui.rs                 workspace screen and new-workspace form
-│   ├── logo.rs                the animated logo
-│   ├── workspaces.rs          lists, describes and creates engagement folders
-│   ├── opencode.rs            creates or resumes a workspace's OpenCode session
-│   ├── envfile.rs             reads the supported settings from .env
-│   ├── scope.rs               the scope guard
-│   ├── recon.rs               wraps subfinder, httpx, nuclei and ffuf
-│   ├── mcp.rs                 JSON-RPC server over stdio
-│   └── wordlist.txt           default ffuf wordlist, built into the binary
+├── cmd/autonom/main.go        entry point
 │
-├── tests/
-│   ├── scope.rs               scope guard
-│   ├── server.rs              MCP server and recon tools
-│   └── launcher.rs            launcher and workspaces
+├── internal/                  each package keeps its tests beside it
+│   ├── cli/                   subcommands: list, new, open, edit, mcp
+│   ├── tui/                   workspace screen, new-workspace form, logo
+│   ├── workspaces/            lists, describes and creates engagement folders
+│   ├── opencode/              creates or resumes a workspace's session
+│   ├── envfile/               reads the supported settings from .env
+│   ├── scope/                 the scope guard
+│   ├── recon/                 wraps subfinder, httpx, nuclei and ffuf;
+│   │                          wordlist.txt is built into the binary
+│   └── mcp/                   JSON-RPC server over stdio
 │
 ├── docs/superpowers/specs/    design notes for individual features
-├── .github/workflows/         CI: format, clippy and tests
+├── .github/workflows/         CI: format, vet and tests
 │
 └── engagements/               your work; git-ignored except the template
     ├── scope.example.txt      scope template
@@ -121,7 +115,7 @@ AuToNoM/
 
 | Tool | Used for |
 |------|----------|
-| [Rust](https://rustup.rs) | building `autonom` |
+| [Go](https://go.dev/dl/) 1.26 or newer | building `autonom` |
 | [Docker](https://docs.docker.com/get-docker/) | running the recon tools |
 | [OpenCode](https://opencode.ai) | the agents, on your `PATH` as `opencode` |
 | A model | an API key for a hosted provider, or a local model |
@@ -135,8 +129,7 @@ cp engagements/scope.example.txt engagements/<target>/scope.txt   # then edit it
 ./bin/autonom                                                     # workspace screen
 ```
 
-You need a Rust toolchain ([rustup](https://rustup.rs)); `bin/autonom` builds on
-first use. Link it once with `ln -s "$PWD/bin/autonom" ~/.local/bin/autonom`, then:
+`bin/autonom` builds the binary into `build/` and runs it. Link it once with `ln -s "$PWD/bin/autonom" ~/.local/bin/autonom`, then:
 
 ```text
 autonom                 open the workspace screen
@@ -243,14 +236,14 @@ anything, OpenCode starts with `--standalone` so it can see those values.
 the nuclei templates at pinned versions, plus `autonom`, on Debian slim.
 `bin/recon-server` runs it as your user with all capabilities dropped and
 `no-new-privileges`, and mounts only `engagements/`. Rebuild the image after
-changing the Rust code or a tool version.
+changing the Go code or a tool version.
 
 ## Development
 
 ```sh
-cargo test
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
+go test ./...
+gofmt -l .
+go vet ./...
 ```
 
 ## What the scope guard does not cover

@@ -4,8 +4,8 @@ Contributions are welcome. These rules apply to people and coding assistants.
 
 ## Getting started
 1. Fork the repository and clone your fork.
-2. Install a current Rust toolchain ([rustup](https://rustup.rs)) and run
-   `cargo test`. See the README for the Docker image.
+2. Install [Go](https://go.dev/dl/) 1.26 or newer and run
+   `go test ./...`. See the README for the Docker image.
 3. Open a pull request against `main`. For a larger change, open an issue first.
 
 Contributions are licensed under the [MIT License](./LICENSE).
@@ -34,14 +34,14 @@ issue. Use "Report a vulnerability" on the repository's Security tab.
 
 ## Pull requests
 - Every change reaches `main` through a pull request.
-- Before merging: tests, `cargo fmt --check` and clippy pass, docs match the behaviour, and the diff has been
+- Before merging: tests, `gofmt -l .` and `go vet` pass, docs match the behaviour, and the diff has been
   read. Then delete the branch.
 
 ```sh
 git switch main && git pull
 git switch -c feat/<name>
 # work, then:
-cargo fmt && cargo clippy --all-targets -- -D warnings && cargo test
+gofmt -w cmd internal && go vet ./... && go test ./...
 git add -p && git commit
 git push -u origin HEAD
 gh pr create
@@ -55,5 +55,5 @@ gh pr create
 
 ## Tests
 - New behaviour and bug fixes come with a test.
-- Changes to `src/scope.rs` need tests for what is refused, not only
+- Changes to `internal/scope` need tests for what is refused, not only
   for what is allowed.
