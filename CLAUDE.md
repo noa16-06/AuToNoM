@@ -10,6 +10,6 @@ An OpenCode pack for bug-bounty recon. `DESIGN.md` is the design; `AGENTS.md` ho
 
 - Tests: `go test ./...`. Lint: `gofmt -l . && go vet ./...`
 - Image: `docker build -t autonom-recon -f docker/Dockerfile .`
-- One Go module, one binary (`autonom`). `internal/scope` is the scope guard and must fail closed; `internal/recon` wraps subfinder, httpx, nuclei and ffuf; `internal/mcp` speaks JSON-RPC over stdio (`autonom mcp`, run inside the image).
+- One Go module, one binary (`autonom`). `internal/scope` is the scope guard and must fail closed; `internal/recon` wraps subfinder, httpx, katana, nmap, nuclei and ffuf; `internal/mcp` speaks JSON-RPC over stdio (`autonom mcp`, run inside the image).
 - `internal/cli` and `internal/tui` are the commands and the workspace screen. `scope.txt` `type:` picks the agent; `ctf` is the only type that may exploit.
 - `.opencode/` uses the OpenCode V2 config format, where the last matching permission rule wins.
