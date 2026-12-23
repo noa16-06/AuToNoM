@@ -27,8 +27,14 @@ PATH=/tmp/evil
     def test_model_reference(self):
         self.assertEqual(envfile.model_ref("openrouter/vendor/model"),
                          {"providerID": "openrouter", "id": "vendor/model"})
-        with self.assertRaises(ValueError):
-            envfile.model_ref("model-only")
+
+    def test_bad_model_error_does_not_show_the_value(self):
+        with self.assertRaises(ValueError) as caught:
+            envfile.model_ref("oc_sk_not_a_real_key")
+        self.assertNotIn("oc_sk", str(caught.exception))
+
+    def test_opencode_key(self):
+        self.assertEqual(self.load("OPENCODE_API_KEY=abc"), {"OPENCODE_API_KEY": "abc"})
 
 
 if __name__ == "__main__":
