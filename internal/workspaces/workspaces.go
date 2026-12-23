@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/noa16-06/AuToNoM/internal/scope"
+	"github.com/noa16-06/autonome/internal/scope"
 )
 
 // Questions for a new workspace, in the order Create expects the answers.

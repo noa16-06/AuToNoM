@@ -13,8 +13,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/noa16-06/AuToNoM/internal/scope"
-	"github.com/noa16-06/AuToNoM/internal/workspaces"
+	"github.com/noa16-06/autonome/internal/scope"
+	"github.com/noa16-06/autonome/internal/workspaces"
 )
 
 // API calls "opencode api" and returns whether it succeeded and its stdout.

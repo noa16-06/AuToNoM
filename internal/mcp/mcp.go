@@ -8,7 +8,7 @@ import (
 	"io"
 	"strings"
 
-	"github.com/noa16-06/AuToNoM/internal/recon"
+	"github.com/noa16-06/autonome/internal/recon"
 )
 
 const (
@@ -87,7 +87,7 @@ func Handle(r *recon.Recon, message any) object {
 		reply["result"] = object{
 			"protocolVersion": requested,
 			"capabilities":    object{"tools": object{}},
-			"serverInfo":      object{"name": "autonom-recon", "version": version},
+			"serverInfo":      object{"name": "autonome-recon", "version": version},
 		}
 	case "ping":
 		reply["result"] = object{}

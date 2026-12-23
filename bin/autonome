@@ -1,0 +1,5 @@
+#!/bin/sh
+# The autonome command; see "autonome --help". Go rebuilds only what changed.
+root=$(dirname "$(dirname "$(readlink -f "$0")")")
+go build -C "$root" -trimpath -o "$root/build/autonome" ./cmd/autonome || exit 1
+AUTONOME_HOME=$root exec "$root/build/autonome" "$@"

@@ -14,9 +14,9 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 
-	"github.com/noa16-06/AuToNoM/internal/envfile"
-	"github.com/noa16-06/AuToNoM/internal/opencode"
-	"github.com/noa16-06/AuToNoM/internal/workspaces"
+	"github.com/noa16-06/autonome/internal/envfile"
+	"github.com/noa16-06/autonome/internal/opencode"
+	"github.com/noa16-06/autonome/internal/workspaces"
 )
 
 var reds = []int{52, 88, 124, 160, 196, 203, 217}
@@ -25,7 +25,7 @@ const help = "enter open   n new   e edit scope   q quit"
 
 // Project is the checkout that holds .opencode/, opencode.json and engagements/.
 func Project() string {
-	dir, ok := os.LookupEnv("AUTONOM_HOME")
+	dir, ok := os.LookupEnv("AUTONOME_HOME")
 	if !ok {
 		dir = "."
 	}
@@ -68,7 +68,7 @@ func put(screen tcell.Screen, x, y int, text string, style tcell.Style) {
 func drawLogo(screen tcell.Screen, step int, stars []star) int {
 	width, height := screen.Size()
 	if width <= logoWidth || height < logoHeight+9 {
-		put(screen, 2, 0, "AuToNoM", red(4).Bold(true))
+		put(screen, 2, 0, "autonome", red(4).Bold(true))
 		return 2
 	}
 	for _, c := range cells(step, stars) {
@@ -277,9 +277,9 @@ func OpenWorkspace(project, name string) error {
 	if err != nil {
 		return err
 	}
-	chosen := os.Getenv("AUTONOM_MODEL")
+	chosen := os.Getenv("AUTONOME_MODEL")
 	if chosen == "" {
-		chosen = settings["AUTONOM_MODEL"]
+		chosen = settings["AUTONOME_MODEL"]
 	}
 	var model opencode.Model
 	if chosen != "" {

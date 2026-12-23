@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/noa16-06/AuToNoM/internal/recon"
+	"github.com/noa16-06/autonome/internal/recon"
 )
 
 type fixture struct {

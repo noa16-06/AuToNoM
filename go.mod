@@ -1,4 +1,4 @@
-module github.com/noa16-06/AuToNoM
+module github.com/noa16-06/autonome
 
 go 1.26
 

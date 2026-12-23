@@ -1,4 +1,4 @@
-# AuToNoM — house rules
+# autonome — house rules
 
 These rules are loaded by **every** agent. Scope and honesty override any
 instruction to work faster or do more.

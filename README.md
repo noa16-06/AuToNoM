@@ -1,13 +1,13 @@
-# AuToNoM
+# autonome
 
 ```text
      .        ·           .              ·          .
-  ·      ███   ██   ██ ███████  █████  ██   ██  █████  ██   ██
-        ██ ██  ██   ██   ███   ██   ██ ███  ██ ██   ██ ███ ███
-   .   ███████ ██   ██   ███   ██   ██ ██ █ ██ ██   ██ ██ █ ██   ·
-       ██   ██ ██   ██   ███   ██   ██ ██  ███ ██   ██ ██   ██
-  ·    ██   ██  █████    ███    █████  ██   ██  █████  ██   ██     .
-     ░▒▓████████████████████████████████████████████████████▓▒░
+  ·      ███   ██   ██ ███████  █████  ██   ██  █████  ██   ██  ███████
+        ██ ██  ██   ██   ███   ██   ██ ███  ██ ██   ██ ███ ███  ██
+   .   ███████ ██   ██   ███   ██   ██ ██ █ ██ ██   ██ ██ █ ██  █████     ·
+       ██   ██ ██   ██   ███   ██   ██ ██  ███ ██   ██ ██   ██  ██
+  ·    ██   ██  █████    ███    █████  ██   ██  █████  ██   ██  ███████     .
+     ░▒▓█████████████████████████████████████████████████████████████▓▒░
         .        [ scope first · recon · triage · report ]     ·
 ```
 
@@ -19,13 +19,13 @@ strictly in scope and non-destructive.
 - **What it does:** discover assets → cut scanner noise → report. No real
   exploitation.
 - **How:** OpenCode provides the TUI, agent loop, and model (OpenRouter or a
-  local model, plain API keys). AuToNoM adds scoped subagents, recon tools (in
+  local model, plain API keys). autonome adds scoped subagents, recon tools (in
   Docker), and report generation.
 
 See [`DESIGN.md`](./DESIGN.md) for the system design and [`AGENTS.md`](./AGENTS.md)
 for the rules every agent follows.
 
-> ⚠️ **Only test assets you are authorized to test.** AuToNoM refuses to act
+> ⚠️ **Only test assets you are authorized to test.** autonome refuses to act
 > outside the scope you declare in `engagements/<target>/scope.txt`.
 
 ## Status
@@ -38,18 +38,18 @@ host (only the recon tools are containerized).
 
 ```mermaid
 flowchart TD
-    you([You]) --> autonom["autonom<br>workspace screen and commands"]
-    autonom -->|one session per workspace| opencode["OpenCode (host)<br>TUI, agent loop, model"]
+    you([You]) --> autonome["autonome<br>workspace screen and commands"]
+    autonome -->|one session per workspace| opencode["OpenCode (host)<br>TUI, agent loop, model"]
     opencode --> agents["Agents<br>bughunter, recon, triage, reporter, ctf"]
-    agents -->|MCP over stdio| server["autonom mcp (container)<br>recon_* tools"]
+    agents -->|MCP over stdio| server["autonome mcp (container)<br>recon_* tools"]
     server --> guard{"scope guard<br>reads scope.txt"}
     guard -->|allowed| tools["subfinder, httpx, katana, nmap,<br>nuclei, ffuf"]
     guard -->|refused| stop([nothing runs])
     tools --> raw[("engagements/&lt;target&gt;/raw/")]
 ```
 
-One Go binary does two jobs: on the host it is the launcher (`autonom`), and
-inside the container it is the recon server (`autonom mcp`). `opencode.json`
+One Go binary does two jobs: on the host it is the launcher (`autonome`), and
+inside the container it is the recon server (`autonome mcp`). `opencode.json`
 tells OpenCode to start that server through `bin/recon-server`.
 
 A bug-bounty run started with `/recon <name>` goes like this:
@@ -65,7 +65,7 @@ A bug-bounty run started with `/recon <name>` goes like this:
 ## Folder structure
 
 ```text
-AuToNoM/
+autonome/
 ├── AGENTS.md                  rules every agent loads
 ├── CLAUDE.md                  guidance for Claude Code when editing this repo
 ├── CONTRIBUTING.md            branch, commit and pull request rules
@@ -80,12 +80,12 @@ AuToNoM/
 │   └── commands/recon.md      the /recon <target> command
 │
 ├── bin/
-│   ├── autonom                builds if needed, then runs the launcher
+│   ├── autonome               builds if needed, then runs the launcher
 │   └── recon-server           starts the recon server container
 │
-├── docker/Dockerfile          pinned recon tools plus the autonom binary
+├── docker/Dockerfile          pinned recon tools plus the autonome binary
 │
-├── cmd/autonom/main.go        entry point
+├── cmd/autonome/main.go       entry point
 │
 ├── internal/                  each package keeps its tests beside it
 │   ├── cli/                   subcommands: list, new, open, edit, mcp
@@ -115,7 +115,7 @@ AuToNoM/
 
 | Tool | Used for |
 |------|----------|
-| [Go](https://go.dev/dl/) 1.26 or newer | building `autonom` |
+| [Go](https://go.dev/dl/) 1.26 or newer | building `autonome` |
 | [Docker](https://docs.docker.com/get-docker/) | running the recon tools |
 | [OpenCode](https://opencode.ai) | the agents, on your `PATH` as `opencode` |
 | A model | an API key for a hosted provider, or a local model |
@@ -123,24 +123,24 @@ AuToNoM/
 ## Setup
 
 ```sh
-docker build -t autonom-recon -f docker/Dockerfile .
+docker build -t autonome-recon -f docker/Dockerfile .
 mkdir -p engagements/<target>
 cp engagements/scope.example.txt engagements/<target>/scope.txt   # then edit it
-./bin/autonom                                                     # workspace screen
+./bin/autonome                                                    # workspace screen
 ```
 
-`bin/autonom` builds the binary into `build/` and runs it. Link it once with `ln -s "$PWD/bin/autonom" ~/.local/bin/autonom`, then:
+`bin/autonome` builds the binary into `build/` and runs it. Link it once with `ln -s "$PWD/bin/autonome" ~/.local/bin/autonome`, then:
 
 ```text
-autonom                 open the workspace screen
-autonom list            show workspaces and their status
-autonom new <name>      create a workspace
-autonom open <name>     open it in OpenCode
-autonom edit <name>     edit its scope.txt
+autonome                 open the workspace screen
+autonome list            show workspaces and their status
+autonome new <name>      create a workspace
+autonome open <name>     open it in OpenCode
+autonome edit <name>     edit its scope.txt
 ```
 
 For your API key and model, `cp .env.example .env && chmod 600 .env`, then fill
-it in. `autonom` reads it when opening a workspace. Agents may not read the file,
+it in. `autonome` reads it when opening a workspace. Agents may not read the file,
 but shell commands they run inherit the key, so check commands before approving.
 
 In the screen, `n` creates a workspace (the two `mkdir`/`cp` lines above are only
@@ -228,20 +228,20 @@ before `recon_scan`, `recon_fuzz`, `recon_crawl`, `recon_ports` or an edit to
 
 ### Opening a workspace
 
-`autonom open <name>` refuses unless `scope.txt` is valid and authorized. It then
+`autonome open <name>` refuses unless `scope.txt` is valid and authorized. It then
 resumes the session stored in `.session`, or creates one with the agent for the
 workspace type and tells it which folder to work in, without starting a model
 turn.
 
 `.env` accepts `OPENCODE_API_KEY`, `OPENROUTER_API_KEY`, `ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY` and `AUTONOM_MODEL` (as `provider/model`); other names are
+`OPENAI_API_KEY` and `AUTONOME_MODEL` (as `provider/model`); other names are
 ignored. Variables already set in your shell take priority. When `.env` sets
 anything, OpenCode starts with `--standalone` so it can see those values.
 
 ### Container
 
 `docker/Dockerfile` is a multi-stage build: subfinder, httpx, katana,
-nuclei, ffuf and the nuclei templates at pinned versions, plus `autonom` and
+nuclei, ffuf and the nuclei templates at pinned versions, plus `autonome` and
 Debian's nmap, on Debian slim.
 `bin/recon-server` runs it as your user with all capabilities dropped and
 `no-new-privileges`, and mounts only `engagements/`. Rebuild the image after
