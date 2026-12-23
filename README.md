@@ -49,3 +49,8 @@ Tests: `python3 -m unittest discover -s tests -t .`
   IP address it resolves to.
 - It guards the `recon_*` tools only, not shell or web fetch, which the agent
   permissions restrict separately.
+
+## Contributing and license
+
+See [`CONTRIBUTING.md`](./CONTRIBUTING.md). Released under the [MIT License](./LICENSE).
+Use it only on systems you are authorized to test.

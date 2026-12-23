@@ -1,6 +1,23 @@
-# Development rules
+# Contributing to AuToNoM
 
-How work on this repository is done, by people and by coding assistants.
+Contributions are welcome. These rules apply to people and coding assistants.
+
+## Getting started
+1. Fork the repository and clone your fork.
+2. Run the tests: `python3 -m unittest discover -s tests -t .` (no packages to
+   install). See the README for the Docker image.
+3. Open a pull request against `main`. For a larger change, open an issue first.
+
+Contributions are licensed under the [MIT License](./LICENSE).
+
+## What will not be merged
+- Anything that weakens the scope guard or lets a tool run outside `scope.txt`.
+- DoS, mass scanning, credential brute-force or detection evasion features.
+- Real target data, findings or flags, including in tests and examples.
+
+## Reporting a security problem
+If you can get past the scope guard, please do not post the details in a public
+issue. Use "Report a vulnerability" on the repository's Security tab.
 
 ## Branches
 - `main` always works. Do not commit to it directly.
