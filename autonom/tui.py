@@ -9,7 +9,7 @@ from pathlib import Path
 
 from recon_server.scope import ScopeError
 
-from . import logo, workspaces
+from . import envfile, logo, workspaces
 from .opencode import OpenCodeError, session_for
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -153,9 +153,17 @@ def open_workspace(item):
         return f"{item.name}: {item.status}. Edit its scope.txt first."
     print(f"Opening {item.name} in OpenCode...")
     try:
-        session = session_for(PROJECT, ROOT / item.name, item)
-        subprocess.run(["opencode", "--session", session], cwd=PROJECT)
-    except (OpenCodeError, OSError) as exc:
+        settings = envfile.load(PROJECT / ".env")
+        name = os.environ.get("AUTONOM_MODEL") or settings.get("AUTONOM_MODEL")
+        session = session_for(PROJECT, ROOT / item.name, item,
+                              model=envfile.model_ref(name) if name else None)
+        command = ["opencode", "--session", session]
+        if settings:
+            # The background service never sees our environment; a private one does.
+            command.append("--standalone")
+        # Variables already set in the shell win over .env.
+        subprocess.run(command, cwd=PROJECT, env={**settings, **os.environ})
+    except (OpenCodeError, OSError, ValueError) as exc:
         return str(exc)
     return ""
 

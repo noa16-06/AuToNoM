@@ -53,6 +53,10 @@ autonom open <name>     open it in OpenCode
 autonom edit <name>     edit its scope.txt
 ```
 
+For your API key and model, `cp .env.example .env && chmod 600 .env`, then fill
+it in. `autonom` reads it when opening a workspace. Agents may not read the file,
+but shell commands they run inherit the key, so check commands before approving.
+
 In the screen, `n` creates a workspace (the two `mkdir`/`cp` lines above are only
 needed if you do it by hand) and Enter opens it in OpenCode. A `bounty` workspace
 starts the `bughunter` agent (type `/recon <name>`); a `ctf` workspace starts the
