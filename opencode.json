@@ -1,0 +1,17 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "recon": {
+        "type": "local",
+        "command": ["./bin/recon-server"],
+        "codemode": false
+      }
+    }
+  },
+  "permissions": [
+    { "action": "recon_scan", "resource": "*", "effect": "ask" },
+    { "action": "recon_fuzz", "resource": "*", "effect": "ask" },
+    { "action": "edit", "resource": "engagements/*/scope.txt", "effect": "ask" }
+  ]
+}

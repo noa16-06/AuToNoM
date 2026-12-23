@@ -1,0 +1,21 @@
+# Scope template — authored by the operator, read by every agent.
+# Copy this to engagements/<target>/scope.txt and edit it.
+# Only assets that match an "allow" line may be touched. A "deny" line wins over
+# an "allow". Everything not allowed is out of scope.
+
+type: bounty               # "bounty" or "ctf" (ctf allows exploiting the listed lab targets)
+program: <program name or platform URL>
+authorized: no             # set to "yes" ONLY if you are authorized to test these assets
+
+# In scope (one per line; wildcards allowed)
+allow: *.example.com
+allow: api.example.com
+
+# Out of scope (takes priority over allow)
+deny: admin.example.com
+deny: *.internal.example.com
+
+# Program rules
+rate_limit: 5 req/s        # stay at or below the program's stated limit
+hours: any                 # or a UTC window, e.g. "02:00-06:00 UTC"
+notes: no automated scanning of login/signup endpoints

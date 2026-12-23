@@ -1,0 +1,4 @@
+*
+!recon_server/**
+**/__pycache__
+!docker
