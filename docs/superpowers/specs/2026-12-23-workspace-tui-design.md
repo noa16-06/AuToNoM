@@ -1,5 +1,8 @@
 # Workspace TUI (`autonom`) — design, approved 2026-12-23
 
+_Later the same day the whole codebase was ported from Python to Rust; the
+approach notes below describe the first version._
+
 **Intent:** one front door to OpenCode where each bug bounty or CTF is a separate
 workspace, so targets do not get mixed up.
 

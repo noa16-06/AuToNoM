@@ -1,4 +1,4 @@
-FROM golang:1.26-bookworm AS build
+FROM golang:1.26-bookworm AS tools
 RUN go install github.com/projectdiscovery/subfinder/v2/cmd/subfinder@v2.16.0 \
  && go install github.com/projectdiscovery/httpx/cmd/httpx@v1.12.0 \
  && go install github.com/projectdiscovery/nuclei/v3/cmd/nuclei@v3.11.1 \
@@ -7,14 +7,20 @@ RUN git clone --depth 1 --branch v10.5.4 \
       https://github.com/projectdiscovery/nuclei-templates /opt/nuclei-templates \
  && rm -rf /opt/nuclei-templates/.git
 
-FROM python:3.13-slim-bookworm
+FROM rust:1.100-bookworm AS build
+WORKDIR /app
+COPY Cargo.toml Cargo.lock ./
+COPY src src
+RUN cargo build --release --locked
+
+FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-COPY --from=build /go/bin/ /usr/local/bin/
-COPY --from=build /opt/nuclei-templates /opt/nuclei-templates
-COPY recon_server /app/recon_server
-ENV PYTHONPATH=/app HOME=/tmp \
+COPY --from=tools /go/bin/ /usr/local/bin/
+COPY --from=tools /opt/nuclei-templates /opt/nuclei-templates
+COPY --from=build /app/target/release/autonom /usr/local/bin/autonom
+ENV HOME=/tmp \
     AUTONOM_ENGAGEMENTS=/work/engagements \
     AUTONOM_NUCLEI_TEMPLATES=/opt/nuclei-templates
 USER 1000:1000
-ENTRYPOINT ["python", "-m", "recon_server"]
+ENTRYPOINT ["autonom", "mcp"]

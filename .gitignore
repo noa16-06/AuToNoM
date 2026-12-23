@@ -1,6 +1,7 @@
-__pycache__/
 # Engagement data holds program details and unreported findings.
 engagements/*
 !engagements/scope.example.txt
 # Local secrets.
 .env
+# Rust build output.
+target/

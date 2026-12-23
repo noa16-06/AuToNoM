@@ -1,4 +1,5 @@
 *
-!recon_server/**
-**/__pycache__
+!Cargo.toml
+!Cargo.lock
+!src/**
 !docker
