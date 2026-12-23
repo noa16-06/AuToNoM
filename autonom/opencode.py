@@ -22,7 +22,7 @@ def _api(project, operation, *args):
     return done.returncode, done.stdout
 
 
-def session_for(project, folder, workspace, api=_api):
+def session_for(project, folder, workspace, api=_api, model=None):
     """Return the workspace's session id, creating the session if needed."""
     agent = AGENTS[workspace.kind]
     marker = folder / ".session"
@@ -32,6 +32,7 @@ def session_for(project, folder, workspace, api=_api):
         saved_id = saved_agent = None
     if saved_agent == agent and saved_id.startswith("ses_"):
         if api(project, "session.get", "--param", f"sessionID={saved_id}")[0] == 0:
+            _set_model(project, saved_id, model, api)
             return saved_id
 
     code, out = api(project, "session.create", "-d", json.dumps({
@@ -51,4 +52,14 @@ def session_for(project, folder, workspace, api=_api):
     if code:
         raise OpenCodeError(f"could not tell the agent its workspace: {out[:200]}")
     marker.write_text(f"{session} {agent}\n")
+    _set_model(project, session, model, api)
     return session
+
+
+def _set_model(project, session, model, api):
+    if model is None:
+        return
+    code, out = api(project, "session.switchModel", "--param", f"sessionID={session}",
+                    "-d", json.dumps({"model": model}))
+    if code:
+        raise OpenCodeError(f"could not select the model from .env: {out[:200]}")

@@ -10,6 +10,7 @@
     }
   },
   "permissions": [
+    { "action": "read", "resource": "*.env", "effect": "deny" },
     { "action": "recon_scan", "resource": "*", "effect": "ask" },
     { "action": "recon_fuzz", "resource": "*", "effect": "ask" },
     { "action": "edit", "resource": "engagements/*/scope.txt", "effect": "ask" }
