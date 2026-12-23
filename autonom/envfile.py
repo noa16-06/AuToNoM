@@ -1,6 +1,6 @@
 """Read the settings AuToNoM understands from .env. Other names are ignored."""
 
-KEYS = ("OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "AUTONOM_MODEL")
+KEYS = ("OPENCODE_API_KEY", "OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "AUTONOM_MODEL")
 
 
 def load(path):
@@ -24,5 +24,7 @@ def model_ref(name):
     """Turn 'provider/model' into OpenCode's model reference."""
     provider, _, model = name.partition("/")
     if not provider or not model:
-        raise ValueError(f"AUTONOM_MODEL must look like provider/model: {name!r}")
+        # Never repeat the value: a key pasted on the wrong line would be shown.
+        raise ValueError("AUTONOM_MODEL must be provider/model; keys go on the "
+                         "*_API_KEY lines")
     return {"providerID": provider, "id": model}
